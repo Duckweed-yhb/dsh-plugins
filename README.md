@@ -9,30 +9,25 @@ dsh-plugins/
 ├─ README.md              ← 你在这里：快速上手
 ├─ docs/
 │  └─ 插件机制.md          ← Host 半区 / 浏览器半区 / patch 的契约细节 + 实测踩坑
-├─ tools/
-│  ├─ preflight.mjs       ← 独立预检：审一个插件目录/包名（不起 DSH）
-│  ├─ fetch-plugin.mjs    ← 从 npm 拉插件进 vendor/，并校验 sha512 + 记录溯源
-│  ├─ check-compat.mjs    ← 对照本机 DSH 运行时清单，检查 client.inject / peer 是否存在
-│  └─ asar-tool.mjs       ← 直接读 DSH 的 app.asar（列文件/抽文件），用于查官方实现
+├─ tools/                 ← 8 个零依赖脚本（预检 / 拉包 / fork / 体检），清单见文末
 ├─ tests/
 │  ├─ run.mjs             ← 预检规则引擎自测（node tests/run.mjs）
 │  └─ fixtures/bad-plugin ← 故意写坏的反面样本，用来证明规则真的会响
 ├─ vendor/                ← 第三方插件归档与审阅区（见 vendor/README.md）
-└─ plugins/
-   ├─ hello/              ← 插件 #1：可复制的最小 UI 模板
-   │  ├─ package.json     ← 清单：bundle patch + dsh.client 声明
-   │  ├─ cordis.patch.yml ← 往 profile 组合里插入一行
-   │  ├─ index.js         ← Host 半区（Node 侧）
-   │  ├─ client.js        ← 浏览器半区（Web UI 渲染）
-   │  ├─ locale/{zh,en}.json ← 插件卡片上的标题/描述
-   │  ├─ icon.svg         ← 插件卡片图标
-   │  └─ README.md
-   └─ preflight/          ← 插件 #2：装插件之前的静态体检（零依赖 Host 工具）
-      ├─ index.js         ← 注册 plugin_preflight 工具（手写 JSON Schema，不 import DSH 包）
-      ├─ lib/rules.js     ← 规则引擎（纯 Node，可被独立脚本复用）
-      ├─ cordis.patch.yml ← 行 id：yhb-preflight
-      └─ README.md
+└─ plugins/               ← 10 个可独立安装的 bundle，每个目录自带 README
+   ├─ hello/              ← 最小 UI 模板，复制新插件的起点
+   ├─ preflight/          ← 装插件前的静态体检（plugin_preflight 工具）
+   ├─ sidebar-balance/    ← 侧栏配平 + rail 状态点
+   ├─ browser-render/     ← headless Chrome：截图 / eval / click
+   ├─ artifact/           ← fork：HTML 工件 + 幻灯片 + 侧栏预览
+   ├─ context/            ← fork：上下文用量与压缩
+   ├─ ds-bot/             ← fork：Bot 团队与群聊
+   ├─ file-upload/        ← fork：拖拽上传与文档解析
+   ├─ savepoint/          ← fork：撤销快照
+   └─ weixin/             ← fork：微信 iLink 通道（⚠️ 缺 src/dist，见其 README）
 ```
+
+单个插件的内部结构（`package.json` / `cordis.patch.yml` / `index.js` / `client.js`）见该目录的 `README.md`。
 
 ## 一个 DSH 插件由什么组成
 
@@ -43,7 +38,7 @@ dsh-plugins/
 | Host 半区 | `index.js` | `export function apply(ctx, config)`，跑在 DSH 宿主进程里 |
 | 浏览器半区 | `client.js` | 注册进 `window.__ModuleLoader__`，在 Web 页面里渲染 |
 
-**纯 JS，不需要编译**：`client.js` 直接手写成 DSH 期望的模块工厂格式（见 `plugins/hello/client.js`），所以这个仓库没有构建步骤、没有 `node_modules`。
+**依赖形态按插件而异**：`hello` / `preflight` / `sidebar-balance` / `browser-render` 是纯 JS，`client.js` 直接手写成 DSH 期望的模块工厂格式，装之前不用编译。fork 进来的几个不一样：`context` / `file-upload` 把依赖 vendor 在各自 `node_modules/` 里（`.gitignore` 忽略，clone 后需自己补），`weixin` 的入口是 `dist/index.js`，必须先构建。**仓库根目录始终没有 `node_modules` 和构建步骤**。
 
 ## 安装一个插件
 
@@ -128,13 +123,34 @@ node tools/check-peers.mjs --harness 0.2.1-rc.2
 > 立场：**不做版本豁免**。豁免等于让"要求不被满足"的代码跑起来，而作者声明的 API 面对不上——
 > 那正是"崩溃或数据丢失"的来源。要恢复 gate 的能力，优先级是：① 上游出新版 ② 我们自己 fork 并**冷启动验证**（不是豁免）。
 
-## 🧩 已 fork 并安装（都是 @yhb 名下，源码在你的工作区）
+## 🧩 插件总表（10 个，全在 @yhb 名下，源码在工作区）
 
-| 包 | 上游 | fork 改动 | 状态 |
+**自研**
+
+| 目录 | 包名 / 版本 | 做什么 | patch 行 id |
 |---|---|---|---|
-| `@yhb/dsh-plugin-context` | `dsh-context@0.74.0`（Apache-2.0） | 包名 / patch 行 / 客户端加载器 id；vendor `zod@4.4.3` | ✅ 已安装（`applied`） |
-| `@yhb/dsh-plugin-savepoint` | `dsh-undo-savepoint@0.5.0`（MIT） | 同上三处 + **启动期快捷方式改默认关闭**（`YHB_SAVEPOINT_DESKTOP_SHORTCUT=1` 才开） | ✅ 已安装（`applied`，patch 未被它改动） |
-| `@yhb/dsh-plugin-file-upload` | `dsh-file-upload@0.5.4`（MIT） | 包名 / patch 行 / 客户端 id / 导出 name 四处；vendor 4 个纯 JS 解析器（`--ignore-scripts`） | ✅ 已安装（`applied`；默认 `markitdownBin`/`visionEndpoint` 为空 = 不 exec、不联网） |
+| `hello/` | `@yhb/dsh-plugin-hello` 0.1.0 | 最小 UI 模板：输入框下方一行徽标，复制它开始写新插件 | `yhb-hello` |
+| `preflight/` | `@yhb/dsh-plugin-preflight` 0.1.0 | 装插件前的静态体检，注册 `plugin_preflight` 工具（9 条规则 + 文件:行号证据） | `yhb-preflight` |
+| `browser-render/` | `@yhb/dsh-plugin-browser-render` 0.1.0 | 宿主进程起 headless Chrome，给 `screenshot` / `eval` / `click` 三个工具；不装 Playwright、不下载内核 | `yhb-browser-render` |
+
+**fork**（上游代码进仓库，升级与否自己定）
+
+| 目录 | 包名 / 版本 | 上游 | fork 改动 | patch 行 id | 安装记录 |
+|---|---|---|---|---|---|
+| `artifact/` | `@yhb/dsh-plugin-artifact` 0.8.1 | `dsh-artifact@0.8.1`（Jannchie，MIT） | 三处改名 | `artifact` ⚠️ | — |
+| `context/` | `@yhb/dsh-plugin-context` 0.74.0 | `dsh-context@0.74.0`（bowenliang123，Apache-2.0） | 三处改名 + vendor `zod@4.4.3` | `yhb-context` ✅ | `applied` |
+| `savepoint/` | `@yhb/dsh-plugin-savepoint` 0.5.0 | `dsh-undo-savepoint@0.5.0`（lire1131，MIT） | 三处改名 + 启动期桌面快捷方式改默认关闭（`YHB_SAVEPOINT_DESKTOP_SHORTCUT=1` 才开） | `yhb-savepoint` ✅ | `applied` |
+| `file-upload/` | `@yhb/dsh-plugin-file-upload` 0.5.4 | `dsh-file-upload@0.5.4`（MIT） | 四处改名 + vendor 4 个纯 JS 解析器；默认 `markitdownBin`/`visionEndpoint` 为空 = 不 exec、不联网 | `yhb-file-upload` ✅ | `applied` |
+| `ds-bot/` | `@yhb/dsh-plugin-ds-bot` 0.2.1 | `ds-bot@0.2.1`（Fei2411，Apache-2.0） | 两行改名（主插件 + web-search），业务代码未动 | `yhb-ds-bot` / `yhb-ds-bot-web-search` ✅ | — |
+| `sidebar-balance/` | `@yhb/dsh-plugin-sidebar-balance` 0.1.0 | `dsh-sidebar-balance@0.1.1`（zhouchengke2046，MIT） | 改名 + 补 rail 状态点 | `yhb-sidebar-balance` ✅ | 曾装 |
+| `weixin/` | `@yhb/dsh-plugin-weixin` 0.2.5 | `deepseek-harness-weixin@0.2.5`（sliverp，MIT） | 改名；`dependencies` 只留 `qrcode-terminal`，harness 内部包全挪 peer | `weixin-channel` ⚠️ | **装不上：缺 `src/` 与 `dist/`** |
+
+### 已知不一致（动手改之前先看这条）
+
+1. **`artifact` 与 `weixin` 的 patch 行 id 不是 `yhb-*`**（分别是 `artifact`、`weixin-channel`），不符合下面新规则 2。
+   如果这行已经装进 profile，**不要直接改 id** —— 改 id 等于新增一行，旧行还在，会变成行重复。正确顺序是先从 profile 摘掉旧行，再改、再装。
+2. **`weixin/` 只有壳**：`package.json` 的 `main` 指向 `dist/index.js`，但仓库里既没有 `src/` 也没有 `dist/`。要恢复得从 npm 或上游重新拉源码再 fork，详见 `plugins/weixin/README.md`。
+3. **升级台账里出现过 `mode-panel`**，但 `plugins/` 下已没有该目录（台账是历史记录，未回改）。
 
 **为什么"变成你的"**：源码进 `plugins/`，升级与否由你决定，改动可读可审；代价是上游修复不会自动来，需要自己拉。
 

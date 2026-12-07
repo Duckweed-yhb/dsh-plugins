@@ -16,7 +16,7 @@
 # delete and no mkdir, and its sandbox would deny every write to a directory
 # outside the session workspace under the default `workspace-write` policy.
 - insert:
-    - id: artifact
+    - id: yhb-artifact
       name: '@yhb/dsh-plugin-artifact'
       inject: [tools]
       config:

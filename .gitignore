@@ -1,6 +1,9 @@
 # 依赖与构建产物
 node_modules/
 dist/
+# 例外：weixin 的入口就是 dist/index.js，没有它插件装不上，必须入库
+!plugins/weixin/dist/
+!plugins/weixin/dist/**
 *.tsbuildinfo
 pnpm-lock.yaml
 

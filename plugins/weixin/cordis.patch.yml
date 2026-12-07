@@ -1,5 +1,5 @@
 - insert:
-    - id: weixin-channel
+    - id: yhb-weixin
       name: '@yhb/dsh-plugin-weixin'
       config:
         credentialRef: WEIXIN_ILINK_CREDENTIAL

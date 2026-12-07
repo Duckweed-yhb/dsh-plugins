@@ -2,6 +2,7 @@
   "name": "@yhb/dsh-plugin-weixin",
   "version": "0.2.5",
   "description": "[fork] Official Weixin iLink text, image, and file bridge for DeepSeek Harness （上游 deepseek-harness-weixin@0.2.5）",
+  "icon": "./icon.svg",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -16,6 +17,9 @@
   },
   "files": [
     "dist",
+    "src",
+    "locale",
+    "icon.svg",
     "cordis.patch.yml",
     "README.md",
     "README.zh.md",

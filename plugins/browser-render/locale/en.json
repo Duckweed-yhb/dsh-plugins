@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Headless browser",
+    "description": "Screenshot, run JS in the page, and click by selector with the system Chrome in headless mode. No dependencies; every browser is killed when the call ends."
+  }
+}

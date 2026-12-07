@@ -1,0 +1,8 @@
+# browser-render：只插入一行 Host 插件，注册 screenshot / eval / click 三个工具。
+#
+# 没有浏览器半区（不写 dsh.client）：所有工作都在宿主进程里起一个系统 Chrome 子进程完成，
+# 用完杀干净。不往渲染进程里加任何代码，崩溃面仅限于工具调用本身。
+
+- insert:
+    - id: yhb-browser-render
+      name: '@yhb/dsh-plugin-browser-render'

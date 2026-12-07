@@ -20,7 +20,7 @@ dsh-plugins/
    ├─ sidebar-balance/    ← 侧栏配平 + rail 状态点
    ├─ browser-render/     ← headless Chrome：截图 / eval / click
    ├─ artifact/           ← fork：HTML 工件 + 幻灯片 + 侧栏预览
-   ├─ context/            ← fork：上下文用量与压缩
+   ├─ context/            ← fork：上下文洞察（组成 / 压缩 / 增长的可视化）
    ├─ ds-bot/             ← fork：Bot 团队与群聊
    ├─ file-upload/        ← fork：拖拽上传与文档解析
    ├─ savepoint/          ← fork：撤销快照
@@ -38,7 +38,7 @@ dsh-plugins/
 | Host 半区 | `index.js` | `export function apply(ctx, config)`，跑在 DSH 宿主进程里 |
 | 浏览器半区 | `client.js` | 注册进 `window.__ModuleLoader__`，在 Web 页面里渲染 |
 
-**依赖形态按插件而异**：`hello` / `preflight` / `sidebar-balance` / `browser-render` 是纯 JS，`client.js` 直接手写成 DSH 期望的模块工厂格式，装之前不用编译。fork 进来的几个不一样：`context` / `file-upload` 把依赖 vendor 在各自 `node_modules/` 里（`.gitignore` 忽略，clone 后需自己补），`weixin` 的入口是 `dist/index.js`，必须先构建。**仓库根目录始终没有 `node_modules` 和构建步骤**。
+**依赖形态按插件而异**：`hello` / `preflight` / `sidebar-balance` / `browser-render` 装之前都不用编译（纯 JS，无可构建产物；`hello` / `sidebar-balance` 的 `client.js` 是手写的模块工厂）。fork 进来的几个不一样：`context` / `file-upload` 把依赖 vendor 在各自 `node_modules/` 里（`.gitignore` 忽略，clone 后需自己补），`weixin` 的入口是 `dist/index.js`，必须先构建。**仓库根目录始终没有 `node_modules` 和构建步骤**。
 
 ## 安装一个插件
 

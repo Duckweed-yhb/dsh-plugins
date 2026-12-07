@@ -24,7 +24,7 @@ dsh-plugins/
    ├─ ds-bot/             ← fork：Bot 团队与群聊
    ├─ file-upload/        ← fork：拖拽上传与文档解析
    ├─ savepoint/          ← fork：撤销快照
-   └─ weixin/             ← fork：微信 iLink 通道（⚠️ 缺 src/dist，见其 README）
+   └─ weixin/             ← fork：微信 iLink 通道（src + dist 已补齐）
 ```
 
 单个插件的内部结构（`package.json` / `cordis.patch.yml` / `index.js` / `client.js`）见该目录的 `README.md`。
@@ -137,20 +137,25 @@ node tools/check-peers.mjs --harness 0.2.1-rc.2
 
 | 目录 | 包名 / 版本 | 上游 | fork 改动 | patch 行 id | 安装记录 |
 |---|---|---|---|---|---|
-| `artifact/` | `@yhb/dsh-plugin-artifact` 0.8.1 | `dsh-artifact@0.8.1`（Jannchie，MIT） | 三处改名 | `artifact` ⚠️ | — |
+| `artifact/` | `@yhb/dsh-plugin-artifact` 0.8.1 | `dsh-artifact@0.8.1`（Jannchie，MIT） | 三处改名 | `yhb-artifact` ✅ | 已装（link），重启 DSH 后换行生效 |
 | `context/` | `@yhb/dsh-plugin-context` 0.74.0 | `dsh-context@0.74.0`（bowenliang123，Apache-2.0） | 三处改名 + vendor `zod@4.4.3` | `yhb-context` ✅ | `applied` |
 | `savepoint/` | `@yhb/dsh-plugin-savepoint` 0.5.0 | `dsh-undo-savepoint@0.5.0`（lire1131，MIT） | 三处改名 + 启动期桌面快捷方式改默认关闭（`YHB_SAVEPOINT_DESKTOP_SHORTCUT=1` 才开） | `yhb-savepoint` ✅ | `applied` |
 | `file-upload/` | `@yhb/dsh-plugin-file-upload` 0.5.4 | `dsh-file-upload@0.5.4`（MIT） | 四处改名 + vendor 4 个纯 JS 解析器；默认 `markitdownBin`/`visionEndpoint` 为空 = 不 exec、不联网 | `yhb-file-upload` ✅ | `applied` |
 | `ds-bot/` | `@yhb/dsh-plugin-ds-bot` 0.2.1 | `ds-bot@0.2.1`（Fei2411，Apache-2.0） | 两行改名（主插件 + web-search），业务代码未动 | `yhb-ds-bot` / `yhb-ds-bot-web-search` ✅ | — |
 | `sidebar-balance/` | `@yhb/dsh-plugin-sidebar-balance` 0.1.0 | `dsh-sidebar-balance@0.1.1`（zhouchengke2046，MIT） | 改名 + 补 rail 状态点 | `yhb-sidebar-balance` ✅ | 曾装 |
-| `weixin/` | `@yhb/dsh-plugin-weixin` 0.2.5 | `deepseek-harness-weixin@0.2.5`（sliverp，MIT） | 改名；`dependencies` 只留 `qrcode-terminal`，harness 内部包全挪 peer | `weixin-channel` ⚠️ | **装不上：缺 `src/` 与 `dist/`** |
+| `weixin/` | `@yhb/dsh-plugin-weixin` 0.2.5 | `deepseek-harness-weixin@0.2.5`（sliverp，MIT） | 改名 + 补 `icon.svg` / `locale`；`src/` 从 sourcemap 还原、`dist/` 入库（`.gitignore` 开了例外） | `yhb-weixin` ✅ | 已补齐；当前桌面版缺 `dsh-agent-presets`，装了也激活不了 |
 
-### 已知不一致（动手改之前先看这条）
+### 已修 / 仍待处理
 
-1. **`artifact` 与 `weixin` 的 patch 行 id 不是 `yhb-*`**（分别是 `artifact`、`weixin-channel`），不符合下面新规则 2。
-   如果这行已经装进 profile，**不要直接改 id** —— 改 id 等于新增一行，旧行还在，会变成行重复。正确顺序是先从 profile 摘掉旧行，再改、再装。
-2. **`weixin/` 只有壳**：`package.json` 的 `main` 指向 `dist/index.js`，但仓库里既没有 `src/` 也没有 `dist/`。要恢复得从 npm 或上游重新拉源码再 fork，详见 `plugins/weixin/README.md`。
-3. **升级台账里出现过 `mode-panel`**，但 `plugins/` 下已没有该目录（台账是历史记录，未回改）。
+**2026-12-07 已修**
+
+- **两个 patch 行 id 都改成 `yhb-*`**：`artifact` → `yhb-artifact`，`weixin-channel` → `yhb-weixin`。改之前查过 profile 的 `cordis.patch.yml`，里面没有这两行的手写副本（行由各自 bundle 的 patch 提供），所以不会留下旧行、也不会重复挂载。`artifact` 已装，**重启 DSH 后才会换成新 id**。
+- **`weixin/` 补齐了**：`src/`（16 个 TS，从 0.2.5 的 `dist/*.map` 里 `sourcesContent` 还原）、`dist/`（5 个产物，同一个 npm 包解出来的）、`icon.svg`、`locale/{zh,en}.json`；`.gitignore` 对 `plugins/weixin/dist/` 开了例外。预检结果 high 0 / medium 0。
+  补齐之后才露出真正的拦路石：它 static import `@deepseek-ai/dsh-agent-presets`，而宿主 asar 里没有这个包，`autoInstallPeers: false` 也不会去 npm 补 —— **能装不能跑**。详见 `plugins/weixin/README.md`。
+
+**仍待处理**
+
+- **`mode-panel` 不在本仓库**：profile 里 `@yhb/dsh-plugin-mode-panel` 指向 `E:\future\yhb\00-成长系统\dsh-plugin-mode-panel`。要归拢就把它移进 `plugins/`，否则升级台账里这个名字永远对不上目录。
 
 **为什么"变成你的"**：源码进 `plugins/`，升级与否由你决定，改动可读可审；代价是上游修复不会自动来，需要自己拉。
 
